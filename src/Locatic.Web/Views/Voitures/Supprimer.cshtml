@@ -1,0 +1,3 @@
+@model Locatic.Domain.Voiture
+@{ ViewData["Title"] = "Supprimer la voiture"; }
+<div class="form-shell"><a class="back" asp-action="Index">← Annuler</a><div class="panel"><span class="eyebrow danger-text">SUPPRESSION</span><h1>Supprimer @Model.Immatriculation ?</h1><p>Cette action est définitive. Le véhicule <b>@Model.Modele!.Marque!.Nom @Model.Modele.Nom</b> sera retiré du parc.</p><form method="post"><input type="hidden" asp-for="Id"/><button class="btn btn-danger">Confirmer la suppression</button></form></div></div>

@@ -1,0 +1,9 @@
+@model Locatic.Domain.Voiture
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<div class="row g-3"><div class="col-md-6"><label asp-for="Immatriculation" class="form-label"></label><input asp-for="Immatriculation" class="form-control" placeholder="AA-123-BB"/><span asp-validation-for="Immatriculation" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="ModeleId" class="form-label"></label><select asp-for="ModeleId" asp-items="ViewBag.Modeles" class="form-select"><option value="">Choisir le modèle</option></select><span asp-validation-for="ModeleId" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Annee" class="form-label"></label><input asp-for="Annee" class="form-control"/><span asp-validation-for="Annee" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Carburant" class="form-label"></label><select asp-for="Carburant" asp-items="Html.GetEnumSelectList<Locatic.Domain.Carburant>()" class="form-select"></select></div>
+<div class="col-md-6"><label asp-for="TarifJournalier" class="form-label"></label><input asp-for="TarifJournalier" class="form-control"/><span asp-validation-for="TarifJournalier" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="NombrePlaces" class="form-label"></label><input asp-for="NombrePlaces" class="form-control"/><span asp-validation-for="NombrePlaces" class="text-danger"></span></div></div>
+<button class="btn btn-primary mt-4">Enregistrer</button>

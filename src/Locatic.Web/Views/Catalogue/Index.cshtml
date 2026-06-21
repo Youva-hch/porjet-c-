@@ -1,0 +1,5 @@
+@model Locatic.Web.Controllers.CatalogueViewModel
+@{ ViewData["Title"] = "Catalogue"; }
+<div class="page-heading"><div><span class="eyebrow dark">RÉFÉRENTIEL</span><h1>Marques & modèles</h1><p>Les modèles sont toujours rattachés à une marque existante.</p></div><div class="actions"><a class="btn btn-outline-dark" asp-action="CreerMarque">+ Marque</a><a class="btn btn-primary" asp-action="CreerModele">+ Modèle</a></div></div>
+<div class="row g-4"><div class="col-lg-5"><div class="panel"><h2>Marques <span class="count">@Model.Marques.Count</span></h2><div class="list-stack">@foreach (var m in Model.Marques) { <div><b>@m.Nom</b><span>@(m.PaysOrigine ?? "Pays non renseigné") · @m.Modeles.Count modèle(s)</span></div> }</div></div></div>
+<div class="col-lg-7"><div class="panel"><h2>Modèles <span class="count">@Model.Modeles.Count</span></h2><div class="table-responsive"><table class="table"><thead><tr><th>Marque</th><th>Modèle</th></tr></thead><tbody>@foreach (var m in Model.Modeles) { <tr><td><span class="badge-soft">@m.Marque!.Nom</span></td><td><b>@m.Nom</b></td></tr> }</tbody></table></div></div></div></div>

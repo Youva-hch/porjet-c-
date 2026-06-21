@@ -1,0 +1,3 @@
+@model Locatic.Domain.Voiture
+@{ ViewData["Title"] = "Détail voiture"; }
+<a class="back" asp-action="Index">← Retour aux voitures</a><div class="detail-card"><div class="detail-head"><div><span class="eyebrow">FICHE VÉHICULE</span><h1>@Model.Modele!.Marque!.Nom @Model.Modele.Nom</h1><span class="plate light">@Model.Immatriculation</span></div><a class="btn btn-light" asp-action="Modifier" asp-route-id="@Model.Id">Modifier</a></div><div class="detail-grid"><div><small>Année</small><b>@Model.Annee</b></div><div><small>Carburant</small><b>@Model.Carburant</b></div><div><small>Places</small><b>@Model.NombrePlaces</b></div><div><small>Tarif journalier</small><b>@Model.TarifJournalier.ToString("0.00") €</b></div></div></div>

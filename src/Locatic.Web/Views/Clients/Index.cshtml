@@ -1,0 +1,4 @@
+@model IEnumerable<Locatic.Domain.Client>
+@{ ViewData["Title"] = "Clients"; }
+<div class="page-heading"><div><span class="eyebrow dark">CARNET CLIENTS</span><h1>Les clients</h1><p>Coordonnées des personnes enregistrées dans l'agence.</p></div><a class="btn btn-primary" asp-action="Creer">+ Nouveau client</a></div>
+<div class="cards-grid">@foreach(var c in Model){<div class="person-card"><div class="avatar">@c.Prenom[0]@c.Nom[0]</div><div><h2>@c.NomComplet</h2><a href="mailto:@c.Email">@c.Email</a><span>@(c.Telephone ?? "Téléphone non renseigné")</span></div></div>}</div>

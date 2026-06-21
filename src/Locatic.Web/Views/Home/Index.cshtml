@@ -1,0 +1,19 @@
+@model Locatic.Application.DashboardStats
+@{ ViewData["Title"] = "Tableau de bord"; }
+<section class="hero">
+    <div><span class="eyebrow">AGENCE DE LOCATION</span><h1>Le parc automobile,<br><em>simplement maîtrisé.</em></h1><p>Gérez véhicules, clients et réservations depuis un espace unique.</p></div>
+    <a class="btn btn-light btn-lg" asp-controller="Reservations" asp-action="Creer">+ Nouvelle réservation</a>
+</section>
+<div class="stats-grid">
+    <a asp-controller="Voitures" asp-action="Index" class="stat-card"><span>🚗</span><strong>@Model.Voitures</strong><small>Voitures</small></a>
+    <a asp-controller="Catalogue" asp-action="Index" class="stat-card"><span>◆</span><strong>@Model.Marques</strong><small>Marques</small></a>
+    <a asp-controller="Catalogue" asp-action="Index" class="stat-card"><span>◈</span><strong>@Model.Modeles</strong><small>Modèles</small></a>
+    <a asp-controller="Clients" asp-action="Index" class="stat-card"><span>👤</span><strong>@Model.Clients</strong><small>Clients</small></a>
+    <a asp-controller="Reservations" asp-action="Index" class="stat-card accent"><span>●</span><strong>@Model.ReservationsEnCours</strong><small>En cours</small></a>
+</div>
+<div class="section-heading"><div><span class="eyebrow dark">ACCÈS RAPIDE</span><h2>Que souhaitez-vous faire ?</h2></div></div>
+<div class="quick-grid">
+    <a asp-controller="Voitures" asp-action="Creer"><b>Ajouter une voiture</b><span>Enregistrer un nouveau véhicule →</span></a>
+    <a asp-controller="Clients" asp-action="Creer"><b>Nouveau client</b><span>Compléter le fichier client →</span></a>
+    <a asp-controller="Reservations" asp-action="Creer"><b>Planifier une location</b><span>Vérification automatique des dates →</span></a>
+</div>
