@@ -59,5 +59,18 @@ créé `locatic-594bf597c7-kdc5r`, remonté le même PVC, puis l'application a d
 nouveau répondu via Nginx avec 3 voitures, 3 marques, 3 modèles et 2 clients.
 Cela prouve que la base n'était pas stockée dans le système de fichiers du pod.
 
-Les preuves GitHub (Pull Request, checks et package GHCR) doivent être ajoutées
-après le push, car elles dépendent du compte et des réglages du dépôt distant.
+## Preuves GitHub
+
+La Pull Request représentative est la
+[PR #1 — Ajouter la chaîne DevOps complète](https://github.com/Youva-hch/porjet-c-/pull/1).
+Son premier passage CI a validé les trois checks obligatoires :
+
+```text
+Build et tests          success (37 s)
+Scan dépôt et secrets  success (19 s)
+Image Docker et scan   success (50 s)
+```
+
+La branche `main` est protégée : Pull Request obligatoire, branche à jour,
+résolution des conversations, historique linéaire, trois checks obligatoires,
+force-push et suppression interdits. Le package GHCR est vérifié après fusion.
