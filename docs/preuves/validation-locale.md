@@ -74,3 +74,7 @@ Image Docker et scan   success (50 s)
 La branche `main` est protégée : Pull Request obligatoire, branche à jour,
 résolution des conversations, historique linéaire, trois checks obligatoires,
 force-push et suppression interdits. Le package GHCR est vérifié après fusion.
+
+Un contrôle supplémentaire sur Apple Silicon a montré qu'une image GHCR
+uniquement `amd64` subissait l'émulation. Le pipeline a donc été adapté pour
+publier un manifest multi-architecture `linux/amd64` et `linux/arm64`.

@@ -22,6 +22,8 @@ Réglages à activer dans **Settings → Branches → Add branch protection rule
   tests xUnit et archive le rapport TRX/Cobertura.
 - `repository-security` utilise Trivy sur les dépendances, secrets et fichiers IaC.
 - `image` ne démarre qu'après les deux précédents, construit l'image et la scanne.
+- l'image publiée est multi-architecture (`linux/amd64` et `linux/arm64`) afin
+  de fonctionner nativement sur les postes Intel/AMD et Apple Silicon ;
 - sur une Pull Request, aucune image n'est publiée ;
 - sur un push résultant d'un merge dans `main`, les tags SHA et `latest` sont
   envoyés dans `ghcr.io/youva-hch/locatic` avec le `GITHUB_TOKEN` natif.
