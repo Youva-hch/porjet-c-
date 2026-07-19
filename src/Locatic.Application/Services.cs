@@ -14,19 +14,19 @@ public sealed class VoitureService(ILocaticRepository repository) : IVoitureServ
 {
     public Task<List<Voiture>> GetAllAsync() => repository.GetVoituresAsync();
     public Task<Voiture?> GetAsync(int id) => repository.GetVoitureAsync(id);
-    public async Task<(bool, string?)> CreateAsync(Voiture voiture)
+    public async Task<(bool Success, string? Error)> CreateAsync(Voiture voiture)
     {
         voiture.Immatriculation = voiture.Immatriculation.Trim().ToUpperInvariant();
         if (await repository.ImmatriculationExistsAsync(voiture.Immatriculation)) return (false, "Cette immatriculation existe déjà.");
         await repository.AddAsync(voiture); await repository.SaveChangesAsync(); return (true, null);
     }
-    public async Task<(bool, string?)> UpdateAsync(Voiture voiture)
+    public async Task<(bool Success, string? Error)> UpdateAsync(Voiture voiture)
     {
         voiture.Immatriculation = voiture.Immatriculation.Trim().ToUpperInvariant();
         if (await repository.ImmatriculationExistsAsync(voiture.Immatriculation, voiture.Id)) return (false, "Cette immatriculation existe déjà.");
         repository.Update(voiture); await repository.SaveChangesAsync(); return (true, null);
     }
-    public async Task<(bool, string?)> DeleteAsync(int id)
+    public async Task<(bool Success, string? Error)> DeleteAsync(int id)
     {
         var voiture = await repository.GetVoitureAsync(id);
         if (voiture is null) return (false, "Voiture introuvable.");
@@ -38,7 +38,7 @@ public sealed class VoitureService(ILocaticRepository repository) : IVoitureServ
 public sealed class ClientService(ILocaticRepository repository) : IClientService
 {
     public Task<List<Client>> GetAllAsync() => repository.GetClientsAsync();
-    public async Task<(bool, string?)> CreateAsync(Client client)
+    public async Task<(bool Success, string? Error)> CreateAsync(Client client)
     {
         client.Email = client.Email.Trim().ToLowerInvariant();
         if (await repository.EmailExistsAsync(client.Email)) return (false, "Un client utilise déjà cette adresse email.");
@@ -49,7 +49,7 @@ public sealed class ClientService(ILocaticRepository repository) : IClientServic
 public sealed class ReservationService(ILocaticRepository repository) : IReservationService
 {
     public Task<List<Reservation>> GetAllAsync() => repository.GetReservationsAsync();
-    public async Task<(bool, string?)> CreateAsync(Reservation reservation)
+    public async Task<(bool Success, string? Error)> CreateAsync(Reservation reservation)
     {
         reservation.DateDebut = reservation.DateDebut.Date; reservation.DateFin = reservation.DateFin.Date;
         if (reservation.DateFin < reservation.DateDebut) return (false, "La date de fin doit être postérieure ou égale à la date de début.");

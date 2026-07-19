@@ -1,0 +1,19 @@
+project_root: "{{ playbook_dir }}/../.."
+terraform_dir: "{{ project_root }}/infra/terraform"
+generated_dir: "{{ playbook_dir }}/.generated"
+kube_context: minikube
+
+locatic_image: ghcr.io/youva-hch/locatic
+locatic_tag: latest
+locatic_image_pull_policy: IfNotPresent
+locatic_replicas: 1
+
+nginx_service_type: NodePort
+nginx_node_port: 30080
+
+# Pour tester une image construite localement :
+# ansible-playbook playbook.yml -e locatic_image=locatic -e locatic_tag=dev \
+#   -e locatic_image_pull_policy=Never -e load_local_image=true
+load_local_image: false
+
+grafana_admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') | default('', true) }}"

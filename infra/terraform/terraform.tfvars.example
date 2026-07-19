@@ -1,0 +1,4 @@
+namespace          = "locatic"
+storage_size       = "1Gi"
+storage_class_name = "standard"
+kube_context       = "minikube"

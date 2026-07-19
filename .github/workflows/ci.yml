@@ -1,0 +1,118 @@
+name: CI DevSecOps
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: 8.0.x
+  IMAGE_NAME: ghcr.io/youva-hch/locatic
+
+jobs:
+  quality:
+    name: Build et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Restaurer les dépendances
+        run: dotnet restore Locatic.sln
+
+      - name: Compiler sans avertissement
+        run: dotnet build Locatic.sln --configuration Release --no-restore --warnaserror
+
+      - name: Exécuter les tests et mesurer la couverture
+        run: >-
+          dotnet test Locatic.sln
+          --configuration Release
+          --no-build
+          --collect:"XPlat Code Coverage"
+          --logger trx
+          --results-directory TestResults
+
+      - name: Publier les résultats de tests
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: tests-et-couverture
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 7
+
+  repository-security:
+    name: Scan dépôt et secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Scanner vulnérabilités, secrets et IaC
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  image:
+    name: Image Docker et scan
+    needs: [quality, repository-security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Construire l'image
+        run: docker build --tag locatic:${{ github.sha }} .
+
+      - name: Scanner l'image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: locatic:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Se connecter à GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publier les tags commit et latest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag locatic:${{ github.sha }} "${IMAGE_NAME}:${{ github.sha }}"
+          docker tag locatic:${{ github.sha }} "${IMAGE_NAME}:latest"
+          docker push "${IMAGE_NAME}:${{ github.sha }}"
+          docker push "${IMAGE_NAME}:latest"

@@ -1,0 +1,132 @@
+---
+- name: Déployer Locatic sur minikube
+  hosts: local
+  gather_facts: false
+
+  pre_tasks:
+    - name: Vérifier la présence des outils locaux
+      ansible.builtin.command:
+        argv: ["{{ item.command }}", "{{ item.argument }}"]
+      loop:
+        - { command: docker, argument: --version }
+        - { command: minikube, argument: version }
+        - { command: kubectl, argument: version }
+        - { command: terraform, argument: version }
+      changed_when: false
+
+    - name: Vérifier que minikube fonctionne
+      ansible.builtin.command:
+        argv: [minikube, status]
+      changed_when: false
+
+    - name: Vérifier le mot de passe Grafana fourni localement
+      ansible.builtin.assert:
+        that:
+          - grafana_admin_password | length >= 12
+        fail_msg: >-
+          Définissez GRAFANA_ADMIN_PASSWORD avec au moins 12 caractères.
+          Cette valeur reste locale et n'est jamais versionnée.
+
+  tasks:
+    - name: Initialiser Terraform
+      ansible.builtin.command:
+        argv: ["terraform", "-chdir={{ terraform_dir }}", "init", "-input=false"]
+      register: terraform_init
+      changed_when: "'Terraform has been successfully initialized' in terraform_init.stdout"
+
+    - name: Valider Terraform
+      ansible.builtin.command:
+        argv: ["terraform", "-chdir={{ terraform_dir }}", "validate"]
+      changed_when: false
+
+    - name: Appliquer le namespace et le stockage
+      ansible.builtin.command:
+        argv: ["terraform", "-chdir={{ terraform_dir }}", "apply", "-auto-approve", "-input=false"]
+      register: terraform_apply
+      changed_when: "'0 added, 0 changed, 0 destroyed' not in terraform_apply.stdout"
+
+    - name: Lire le namespace produit par Terraform
+      ansible.builtin.command:
+        argv: ["terraform", "-chdir={{ terraform_dir }}", "output", "-raw", "namespace"]
+      register: terraform_namespace
+      changed_when: false
+
+    - name: Lire le PVC produit par Terraform
+      ansible.builtin.command:
+        argv: ["terraform", "-chdir={{ terraform_dir }}", "output", "-raw", "sqlite_pvc_name"]
+      register: terraform_pvc
+      changed_when: false
+
+    - name: Mémoriser les outputs Terraform
+      ansible.builtin.set_fact:
+        locatic_namespace: "{{ terraform_namespace.stdout }}"
+        sqlite_pvc_name: "{{ terraform_pvc.stdout }}"
+
+    - name: Créer le dossier local des manifests générés
+      ansible.builtin.file:
+        path: "{{ generated_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Générer les manifests configurables
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ generated_dir }}/{{ item.dest }}"
+        mode: "0600"
+      loop:
+        - { src: "{{ project_root }}/deploy/kubernetes/templates/locatic.yaml.j2", dest: locatic.yaml }
+        - { src: "{{ project_root }}/deploy/kubernetes/templates/nginx.yaml.j2", dest: nginx.yaml }
+        - { src: "{{ project_root }}/deploy/kubernetes/templates/grafana-secret.yaml.j2", dest: grafana-secret.yaml }
+        - { src: "{{ project_root }}/deploy/kubernetes/monitoring/kube-state-metrics.yaml", dest: kube-state-metrics.yaml }
+      no_log: true
+
+    - name: Charger l'image locale dans minikube si demandé
+      ansible.builtin.command:
+        argv: ["minikube", "image", "load", "{{ locatic_image }}:{{ locatic_tag }}"]
+      when: load_local_image | bool
+      changed_when: true
+
+    - name: Appliquer les manifests générés
+      ansible.builtin.command:
+        argv: ["kubectl", "--context", "{{ kube_context }}", "--namespace", "{{ locatic_namespace }}", "apply", "--filename", "{{ generated_dir }}/{{ item }}"]
+      loop:
+        - grafana-secret.yaml
+        - locatic.yaml
+        - nginx.yaml
+        - kube-state-metrics.yaml
+      register: generated_apply
+      changed_when: "'created' in generated_apply.stdout or 'configured' in generated_apply.stdout"
+
+    - name: Appliquer Prometheus et Grafana
+      ansible.builtin.command:
+        argv: ["kubectl", "--context", "{{ kube_context }}", "--namespace", "{{ locatic_namespace }}", "apply", "--filename", "{{ item }}"]
+      loop:
+        - "{{ project_root }}/deploy/kubernetes/monitoring/prometheus.yaml"
+        - "{{ project_root }}/deploy/kubernetes/monitoring/grafana.yaml"
+      register: monitoring_apply
+      changed_when: "'created' in monitoring_apply.stdout or 'configured' in monitoring_apply.stdout"
+
+    - name: Attendre que tous les déploiements soient disponibles
+      ansible.builtin.command:
+        argv: ["kubectl", "--context", "{{ kube_context }}", "--namespace", "{{ locatic_namespace }}", "rollout", "status", "deployment/{{ item }}", "--timeout=180s"]
+      loop:
+        - locatic
+        - nginx
+        - kube-state-metrics
+        - prometheus
+        - grafana
+      changed_when: false
+
+    - name: Afficher les ressources déployées
+      ansible.builtin.command:
+        argv: ["kubectl", "--context", "{{ kube_context }}", "--namespace", "{{ locatic_namespace }}", "get", "pods,services,pvc"]
+      register: deployed_resources
+      changed_when: false
+
+    - name: Résumé du déploiement
+      ansible.builtin.debug:
+        msg:
+          - "{{ deployed_resources.stdout_lines }}"
+          - "Application : minikube service nginx -n {{ locatic_namespace }} --url"
+          - "Prometheus : kubectl -n {{ locatic_namespace }} port-forward service/prometheus 9090:9090"
+          - "Grafana : kubectl -n {{ locatic_namespace }} port-forward service/grafana 3000:3000"
