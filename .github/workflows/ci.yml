@@ -109,10 +109,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publier les tags commit et latest
+      - name: Préparer l'émulation multi-architecture
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          docker tag locatic:${{ github.sha }} "${IMAGE_NAME}:${{ github.sha }}"
-          docker tag locatic:${{ github.sha }} "${IMAGE_NAME}:latest"
-          docker push "${IMAGE_NAME}:${{ github.sha }}"
-          docker push "${IMAGE_NAME}:latest"
+        uses: docker/setup-qemu-action@v4
+
+      - name: Préparer Docker Buildx
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Publier l'image multi-architecture
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
