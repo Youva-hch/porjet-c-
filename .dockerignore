@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.vscode
+**/bin
+**/obj
+**/TestResults
+*.db
+*.db-shm
+*.db-wal
+*.zip
+docs
+infra
+deploy
+README.md

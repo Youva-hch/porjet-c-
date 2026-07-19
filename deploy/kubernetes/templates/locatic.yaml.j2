@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: locatic
+  labels:
+    app.kubernetes.io/name: locatic
+    app.kubernetes.io/component: application
+spec:
+  replicas: {{ locatic_replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: locatic
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: locatic
+        app.kubernetes.io/component: application
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        fsGroup: 1654
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: locatic
+          image: "{{ locatic_image }}:{{ locatic_tag }}"
+          imagePullPolicy: {{ locatic_image_pull_policy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            runAsUser: 1654
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
+            - name: ConnectionStrings__Locatic
+              value: Data Source=/data/locatic.db
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: sqlite
+              mountPath: /data
+            - name: temp
+              mountPath: /tmp
+            - name: data-protection
+              mountPath: /home/app/.aspnet
+      volumes:
+        - name: sqlite
+          persistentVolumeClaim:
+            claimName: {{ sqlite_pvc_name }}
+        - name: temp
+          emptyDir: {}
+        - name: data-protection
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: locatic
+  labels:
+    app.kubernetes.io/name: locatic
+    app.kubernetes.io/component: application
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: locatic
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
